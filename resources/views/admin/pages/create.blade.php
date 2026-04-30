@@ -7,12 +7,50 @@
     <h1 class="text-2xl font-bold text-secondary">New Page</h1>
 </div>
 
-<form method="POST" action="{{ route('admin.pages.store') }}" class="max-w-xl">
+<form method="POST" action="{{ route('admin.pages.store') }}" class="max-w-xl"
+      x-data="{
+          parent: '',
+          slug: '',
+          get path() {
+              const s = this.slug.replace(/[^a-z0-9-]/gi, '-').replace(/-+/g, '-').toLowerCase().replace(/^-|-$/g, '');
+              if (!this.parent || this.parent === '/') return s ? '/' + s : '';
+              return s ? this.parent.replace(/\/$/, '') + '/' + s : '';
+          }
+      }">
     @csrf
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+
+        {{-- Parent picker --}}
         <div>
-            <label class="label">Path <span class="text-red-400">*</span></label>
-            <input type="text" name="path" value="{{ old('path') }}" required pattern="\/.+" title="Path must start with /" class="input" placeholder="/my-page" />
+            <label class="label">Parent Page</label>
+            <select x-model="parent" class="input">
+                <option value="/">/ — (top-level page)</option>
+                @foreach($pages as $page)
+                    @if($page['path'] !== '/')
+                        <option value="{{ $page['path'] }}">{{ $page['path'] }}{{ $page['navLabel'] ? '  (' . $page['navLabel'] . ')' : '' }}</option>
+                    @endif
+                @endforeach
+            </select>
+            <p class="mt-1 text-xs text-black/35">Choose a parent to nest this page underneath it.</p>
+        </div>
+
+        {{-- Slug --}}
+        <div>
+            <label class="label">Page Slug <span class="text-red-400">*</span></label>
+            <input type="text" x-model="slug" placeholder="my-page"
+                   class="input" />
+            <p class="mt-1 text-xs text-black/35">
+                Full path: <code x-text="path || '—'"></code>
+            </p>
+        </div>
+
+        {{-- Path (auto-filled or manual override) --}}
+        <div>
+            <label class="label">Path <span class="text-black/30 font-normal">(auto-filled, or override manually)</span></label>
+            <input type="text" name="path"
+                   :value="path"
+                   @input="parent = ''; slug = ''; $event.target.removeAttribute('x-bind:value')"
+                   required pattern="\/.+" title="Path must start with /" class="input" placeholder="/my-page" />
             @error('path') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
         </div>
         <div>

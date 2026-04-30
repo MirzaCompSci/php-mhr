@@ -10,15 +10,15 @@ class CardGridSectionsController extends BaseAdminController
 {
     private const SECTIONS = [
         'media' => [
-            'label' => 'Media Cards',
-            'pagePath' => '/media',
-            'sectionId' => 'media-projects',
+            'label'       => 'Media Cards',
+            'pagePath'    => '/programs/media',
+            'sectionId'   => 'media-projects',
             'description' => 'Manage the card grid shown on the Media page.',
         ],
         'get-involved' => [
-            'label' => 'Get Involved Cards',
-            'pagePath' => '/get-involved',
-            'sectionId' => 'ways-to-help',
+            'label'       => 'Get Involved Cards',
+            'pagePath'    => '/programs/get-involved',
+            'sectionId'   => 'ways-to-help',
             'description' => 'Manage the card grid shown on the Get Involved page.',
         ],
     ];
@@ -31,8 +31,9 @@ class CardGridSectionsController extends BaseAdminController
 
         return view('admin.card-grid-section', [
             'sectionKey' => $key,
-            'config' => $config,
-            'section' => $content['pages'][$pageIndex]['sections'][$sectionIndex],
+            'config'     => $config,
+            'section'    => $content['pages'][$pageIndex]['sections'][$sectionIndex],
+            'pagePaths'  => array_column($content['pages'] ?? [], 'path'),
         ]);
     }
 

@@ -8,11 +8,10 @@ use App\Models\SiteSetting;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Replaces SiteContentParser + SiteContentWriter for all DB-backed reads/writes.
+ * DB-backed content repository for all site reads/writes.
  *
- * Security: every query goes through Eloquent's PDO-parameterised query builder —
- * no raw SQL, no string interpolation, no possibility of SQL injection.
- * All writes are wrapped in a transaction so partial saves are never persisted.
+ * Security: every query goes through Eloquent's PDO-parameterised query builder.
+ * No raw SQL/string interpolation is used and writes are wrapped in transactions.
  */
 class SiteContentRepository
 {
@@ -22,8 +21,6 @@ class SiteContentRepository
 
     /**
      * Load the full site content array from the database.
-     * Returns the same shape that SiteContentParser used to return so all
-     * controllers and views remain unchanged.
      */
     public function load(): array
     {

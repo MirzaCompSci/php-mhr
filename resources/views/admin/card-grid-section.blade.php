@@ -48,7 +48,7 @@
                             <p class="text-xs text-black/40">Drag to reorder</p>
                         </div>
                     </div>
-                    <button type="button" @click="removeItem(i)" class="rounded-lg border border-red-100 px-3 py-2 text-xs font-medium text-red-500 hover:bg-red-50">Delete Card</button>
+                    <button type="button" @click="removeItem(i)" style="background:#dc2626;color:#fff;border:none;cursor:pointer;" class="rounded-lg px-3 py-2 text-xs font-medium transition hover:opacity-90">Delete Card</button>
                 </div>
 
                 <div class="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]">
@@ -56,7 +56,7 @@
                         <div><label class="label-sm">Eyebrow</label><input type="text" :name="`grid[items][${i}][eyebrow]`" x-model="item.eyebrow" class="input" required minlength="2" maxlength="40" /></div>
                         <div><label class="label-sm">Title</label><input type="text" :name="`grid[items][${i}][title]`" x-model="item.title" class="input" required minlength="3" maxlength="80" /></div>
                         <div class="sm:col-span-2"><label class="label-sm">Description</label><textarea :name="`grid[items][${i}][description]`" x-model="item.description" rows="3" class="input" required minlength="10" maxlength="320"></textarea></div>
-                        <div><label class="label-sm">Link URL</label><input type="text" :name="`grid[items][${i}][href]`" x-model="item.href" class="input" required pattern="(\/.*|#.*|https?:\/\/.+)" title="Use /path, #anchor, or https:// URL" /><p class="mt-1 text-xs text-black/35">Accepted: <code>/path</code>, <code>#anchor</code>, <code>https://…</code></p></div>
+                        <div><label class="label-sm">Link URL</label><input type="text" :name="`grid[items][${i}][href]`" x-model="item.href" class="input" list="page-paths" required pattern="(\/.*|#.*|https?:\/\/.+)" title="Use /path, #anchor, or https:// URL" /><p class="mt-1 text-xs text-black/35">Accepted: <code>/path</code>, <code>#anchor</code>, <code>https://…</code></p></div>
                         <div><label class="label-sm">Link Label</label><input type="text" :name="`grid[items][${i}][linkLabel]`" x-model="item.linkLabel" class="input" required minlength="2" maxlength="30" /></div>
                     </div>
 
@@ -84,6 +84,27 @@
         <a href="{{ route('admin.dashboard') }}" class="rounded-xl border border-gray-300 px-6 py-3 text-sm font-medium text-secondary hover:bg-gray-50">Cancel</a>
     </div>
 </form>
+
+<datalist id="page-paths">
+    @foreach($pagePaths as $p)
+        <option value="{{ $p }}">{{ $p }}</option>
+    @endforeach
+</datalist>
+
+{{-- Page reference --}}
+<div class="mt-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h2 class="mb-1 font-semibold text-secondary">Site Pages Reference</h2>
+    <p class="mb-4 text-xs text-black/40">Click a path to copy it, then paste into any link field above.</p>
+    <div class="flex flex-wrap gap-2">
+        @foreach($pagePaths as $p)
+            <button type="button"
+                onclick="navigator.clipboard.writeText('{{ $p }}').then(() => { this.textContent = 'Copied!'; setTimeout(() => this.textContent = '{{ $p }}', 1200); })"
+                class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 font-mono text-xs text-secondary transition hover:border-primary hover:bg-accent">
+                {{ $p }}
+            </button>
+        @endforeach
+    </div>
+</div>
 
 <style>
 .label { @apply mb-1.5 block text-sm font-semibold text-secondary; }

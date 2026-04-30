@@ -1,6 +1,10 @@
 @php
     $heroImages = collect($section['backgroundImages'] ?? [])
-        ->map(fn($key) => asset($key . '.jpeg'))
+        ->map(function ($key) {
+            // New uploads have a file extension already (e.g. /hero-assets/hero-abc.jpg).
+            // Legacy keys (e.g. "hero-bg") have no extension, so we append .jpeg.
+            return str_contains($key, '.') ? asset($key) : asset($key . '.jpeg');
+        })
         ->filter()
         ->values()
         ->all();

@@ -39,11 +39,11 @@
             <template x-for="(link, i) in quickLinks" :key="i">
                 <div class="flex items-center gap-3">
                     <div class="flex-1">
-                        <input type="text" :name="`footer[quickLinks][${i}][href]`" x-model="link.href" class="input w-full" placeholder="/path" required pattern="(\/.*|#.*|https?:\/\/.+)" title="Use /path, #anchor, or https:// URL" />
+                        <input type="text" :name="`footer[quickLinks][${i}][href]`" x-model="link.href" class="input w-full" placeholder="/path" list="page-paths" required pattern="(\/.*|#.*|https?:\/\/.+)" title="Use /path, #anchor, or https:// URL" />
                         <p class="mt-1 text-xs text-black/35">Accepted: <code>/path</code>, <code>#anchor</code>, <code>https://…</code></p>
                     </div>
                     <input type="text" :name="`footer[quickLinks][${i}][label]`" x-model="link.label" class="input flex-1" placeholder="Label" required minlength="2" maxlength="40" />
-                    <button type="button" @click="removeQuickLink(i)" class="shrink-0 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-500 hover:bg-red-50">✕</button>
+                    <button type="button" @click="removeQuickLink(i)" style="background:#dc2626;color:#fff;border:none;cursor:pointer;" class="shrink-0 rounded-lg px-3 py-2 text-xs transition hover:opacity-90">✕</button>
                 </div>
             </template>
         </div>
@@ -61,17 +61,17 @@
             <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
                 <div class="mb-4 flex items-center gap-3">
                     <input type="text" :name="`footer[sections][${si}][title]`" x-model="section.title" class="input flex-1 font-semibold" placeholder="Section Title" required minlength="2" maxlength="50" />
-                    <button type="button" @click="removeSection(si)" class="shrink-0 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-500 hover:bg-red-50">Remove Section</button>
+                    <button type="button" @click="removeSection(si)" style="background:#dc2626;color:#fff;border:none;cursor:pointer;" class="shrink-0 rounded-lg px-3 py-2 text-xs transition hover:opacity-90">Remove Section</button>
                 </div>
                 <div class="space-y-3">
                     <template x-for="(link, li) in section.links" :key="li">
                         <div class="flex items-center gap-3">
                             <div class="flex-1">
-                                <input type="text" :name="`footer[sections][${si}][links][${li}][href]`" x-model="link.href" class="input w-full" placeholder="/path" required pattern="(\/.*|#.*|https?:\/\/.+)" title="Use /path, #anchor, or https:// URL" />
+                                <input type="text" :name="`footer[sections][${si}][links][${li}][href]`" x-model="link.href" class="input w-full" placeholder="/path" list="page-paths" required pattern="(\/.*|#.*|https?:\/\/.+)" title="Use /path, #anchor, or https:// URL" />
                                 <p class="mt-1 text-xs text-black/35">Accepted: <code>/path</code>, <code>#anchor</code>, <code>https://…</code></p>
                             </div>
                             <input type="text" :name="`footer[sections][${si}][links][${li}][label]`" x-model="link.label" class="input flex-1" placeholder="Label" required minlength="2" maxlength="40" />
-                            <button type="button" @click="removeSectionLink(si, li)" class="shrink-0 rounded-lg border border-red-200 px-3 py-2 text-xs text-red-500 hover:bg-red-50">✕</button>
+                            <button type="button" @click="removeSectionLink(si, li)" style="background:#dc2626;color:#fff;border:none;cursor:pointer;" class="shrink-0 rounded-lg px-3 py-2 text-xs transition hover:opacity-90">✕</button>
                         </div>
                     </template>
                 </div>
@@ -82,6 +82,27 @@
 
     <button type="submit" class="btn-primary">Save Footer</button>
 </form>
+
+<datalist id="page-paths">
+    @foreach($pagePaths as $p)
+        <option value="{{ $p }}">{{ $p }}</option>
+    @endforeach
+</datalist>
+
+{{-- Page reference --}}
+<div class="mt-8 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h2 class="mb-1 font-semibold text-secondary">Site Pages Reference</h2>
+    <p class="mb-4 text-xs text-black/40">Click a path to copy it, then paste into any link field above.</p>
+    <div class="flex flex-wrap gap-2">
+        @foreach($pagePaths as $p)
+            <button type="button"
+                onclick="navigator.clipboard.writeText('{{ $p }}').then(() => { this.textContent = 'Copied!'; setTimeout(() => this.textContent = '{{ $p }}', 1200); })"
+                class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 font-mono text-xs text-secondary transition hover:border-primary hover:bg-accent">
+                {{ $p }}
+            </button>
+        @endforeach
+    </div>
+</div>
 
 <style>
 .label { @apply mb-1.5 block text-sm font-semibold text-secondary; }

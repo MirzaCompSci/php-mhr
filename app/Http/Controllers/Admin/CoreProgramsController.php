@@ -16,7 +16,8 @@ class CoreProgramsController extends BaseAdminController
         $section = $content['pages'][$pageIndex]['sections'][$sectionIndex];
 
         return view('admin.core-programs', [
-            'section' => $section,
+            'section'   => $section,
+            'pagePaths' => array_column($content['pages'] ?? [], 'path'),
         ]);
     }
 

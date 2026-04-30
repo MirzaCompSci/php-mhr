@@ -73,11 +73,12 @@
             <nav class="flex flex-col gap-1 p-4 flex-1">
                 @php
                     $navItems = [
-                        ['route' => 'admin.dashboard',        'label' => 'Dashboard',   'icon' => '⊞'],
+                        ['route' => 'admin.dashboard',        'label' => 'Dashboard',     'icon' => '⊞'],
+                        ['route' => 'admin.hero-images.edit', 'label' => 'Hero Images',   'icon' => '🖼'],
                         ['route' => 'admin.core-programs.edit','label' => 'Core Programs','icon' => '▣'],
-                        ['route' => 'admin.navigation.edit',  'label' => 'Navigation',  'icon' => '☰'],
-                        ['route' => 'admin.pages.index',      'label' => 'Pages',       'icon' => '⊟'],
-                        ['route' => 'admin.footer.edit',      'label' => 'Footer',      'icon' => '⊡'],
+                        ['route' => 'admin.navigation.edit',  'label' => 'Navigation',    'icon' => '☰'],
+                        ['route' => 'admin.pages.index',      'label' => 'Pages',         'icon' => '⊟'],
+                        ['route' => 'admin.footer.edit',      'label' => 'Footer',        'icon' => '⊡'],
                     ];
                 @endphp
                 @foreach($navItems as $item)

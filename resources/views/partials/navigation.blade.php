@@ -4,11 +4,10 @@
     $brandName   = $navigation['brandName'] ?? 'Halton Muslim Roots';
 
     $programsParentHref  = '/programs';
-    $programsChildHrefs  = ['/media', '/get-involved'];
 
     $programsLink     = collect($navLinks)->firstWhere('href', $programsParentHref);
-    $programsChildren = collect($navLinks)->filter(fn($l) => in_array($l['href'], $programsChildHrefs))->values()->all();
-    $topLevelLinks    = collect($navLinks)->filter(fn($l) => $l['href'] !== $programsParentHref && !in_array($l['href'], $programsChildHrefs))->values()->all();
+    $programsChildren = collect($navLinks)->filter(fn($l) => str_starts_with($l['href'], $programsParentHref . '/'))->values()->all();
+    $topLevelLinks    = collect($navLinks)->filter(fn($l) => $l['href'] !== $programsParentHref && !str_starts_with($l['href'], $programsParentHref . '/'))->values()->all();
 
     $firstSectionType  = $page['sections'][0]['type'] ?? '';
     $transparentTypes  = ['homeHero', 'heroBanner'];
@@ -62,7 +61,7 @@
                         <div class="flex items-center gap-2">
                             <a href="{{ $programsLink['href'] }}"
                                :class="(isScrolled || isMenuOpen) ? 'text-secondary hover:text-primary' : 'text-white hover:text-primary'"
-                               class="text-sm font-semibold uppercase tracking-wide transition-colors duration-300 {{ $currentPath === $programsLink['href'] || in_array($currentPath, $programsChildHrefs) ? 'text-primary' : '' }}">
+                               class="text-sm font-semibold uppercase tracking-wide transition-colors duration-300 {{ $currentPath === $programsLink['href'] || str_starts_with($currentPath, $programsParentHref . '/') ? 'text-primary' : '' }}">
                                 {{ $programsLink['label'] }}
                             </a>
                             <span aria-hidden="true" class="inline-flex items-center text-xs transition-transform duration-300 group-hover:translate-y-0.5">▾</span>

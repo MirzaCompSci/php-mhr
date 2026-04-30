@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\NavigationController;
 use App\Http\Controllers\Admin\FooterController;
 use App\Http\Controllers\Admin\CardGridSectionsController;
 use App\Http\Controllers\Admin\CoreProgramsController;
+use App\Http\Controllers\Admin\HeroImagesController;
 use App\Http\Controllers\Admin\PagesController;
 use App\Http\Controllers\Admin\SectionsController;
 
@@ -31,6 +32,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 		Route::get('/core-programs',  [CoreProgramsController::class, 'edit'])->name('core-programs.edit');
 		Route::post('/core-programs', [CoreProgramsController::class, 'update'])->name('core-programs.update');
+
+		Route::get('/hero-images',           [HeroImagesController::class, 'edit'])->name('hero-images.edit');
+		Route::post('/hero-images/upload',   [HeroImagesController::class, 'upload'])->name('hero-images.upload');
+		Route::post('/hero-images/reorder',  [HeroImagesController::class, 'reorder'])->name('hero-images.reorder');
+		Route::delete('/hero-images',        [HeroImagesController::class, 'destroy'])->name('hero-images.destroy');
 		Route::get('/card-sections/{key}',  [CardGridSectionsController::class, 'edit'])->name('card-sections.edit');
 		Route::post('/card-sections/{key}', [CardGridSectionsController::class, 'update'])->name('card-sections.update');
 

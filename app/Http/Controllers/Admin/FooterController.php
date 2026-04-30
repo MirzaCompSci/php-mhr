@@ -10,8 +10,10 @@ class FooterController extends BaseAdminController
 {
     public function edit(): View
     {
-        $footer = $this->loadContent()['footer'];
-        return view('admin.footer', compact('footer'));
+        $content = $this->loadContent();
+        $footer    = $content['footer'];
+        $pagePaths = array_column($content['pages'] ?? [], 'path');
+        return view('admin.footer', compact('footer', 'pagePaths'));
     }
 
     public function update(Request $request): RedirectResponse
