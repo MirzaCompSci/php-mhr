@@ -1,0 +1,21 @@
+@php $type = $section['type'] ?? ''; @endphp
+
+@if($type === 'homeHero')
+    @include('partials.sections.home-hero', ['section' => $section])
+@elseif($type === 'aboutBlock')
+    @include('partials.sections.about-block', ['section' => $section])
+@elseif($type === 'projectsCarousel')
+    @include('partials.sections.projects-carousel', ['section' => $section])
+@elseif($type === 'contactSection')
+    @include('partials.sections.contact-section', ['section' => $section])
+@elseif($type === 'heroBanner')
+    @include('partials.sections.hero-banner', ['section' => $section])
+@elseif($type === 'richText')
+    @include('partials.sections.rich-text', ['section' => $section])
+@elseif($type === 'cardGrid')
+    @include('partials.sections.card-grid', ['section' => $section])
+@elseif($type === 'faqList')
+    @include('partials.sections.faq-list', ['section' => $section])
+@elseif($type === 'ctaBand')
+    @include('partials.sections.cta-band', ['section' => $section])
+@endif
