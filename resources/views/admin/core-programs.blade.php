@@ -6,7 +6,7 @@
         <h1 class="text-2xl font-bold text-secondary">Core Programs</h1>
         <p class="mt-1 text-sm text-black/50">Add, update, or remove the cards shown under Core Programs on the homepage.</p>
     </div>
-    <a href="/" target="_blank" class="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-secondary hover:bg-gray-50">↗ View Site</a>
+    <a href="{{ url('/') }}" target="_blank" class="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-secondary hover:bg-gray-50">↗ View Site</a>
 </div>
 
 <form method="POST" action="{{ route('admin.core-programs.update') }}" enctype="multipart/form-data" x-data="coreProgramsEditor({{ Js::from($section['projects'] ?? []) }})">

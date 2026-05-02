@@ -16,4 +16,22 @@ abstract class BaseAdminController extends Controller
     {
         app(SiteContentRepository::class)->save($content);
     }
+
+    protected function isInternalPagePath(string $href): bool
+    {
+        return str_starts_with($href, '/')
+            && !str_starts_with($href, '//')
+            && !str_contains($href, '#')
+            && !str_contains($href, ' ');
+    }
+
+    protected function normalizePath(string $path): string
+    {
+        $path = trim($path);
+        if ($path === '' || !str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return $path === '/' ? '/' : rtrim($path, '/');
+    }
 }

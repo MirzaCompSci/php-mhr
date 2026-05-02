@@ -26,21 +26,21 @@
          @mouseenter="pause()"
          @mouseleave="resume()"
     >
-        <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-white via-white/85 to-transparent sm:w-12 lg:w-24"></div>
-        <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-white via-white/85 to-transparent sm:w-12 lg:w-24"></div>
+        <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-linear-to-r from-white via-white/85 to-transparent sm:w-12 lg:w-24"></div>
+        <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-linear-to-l from-white via-white/85 to-transparent sm:w-12 lg:w-24"></div>
 
         <div x-ref="scroller" class="overflow-x-auto scroll-smooth px-3 sm:px-6 lg:px-8" style="scrollbar-width:none">
             <div class="flex w-max gap-4 sm:gap-5">
                 @foreach($carouselProjects as $index => $project)
-                    <article class="flex min-h-[22rem] w-[17rem] shrink-0 flex-col overflow-hidden rounded-3xl border border-primary/15 bg-white shadow-lg transition-transform duration-300 hover:-translate-y-1 hover:shadow-2xl sm:min-h-96 sm:w-84 lg:w-96">
+                    <article class="flex min-h-88 w-68 shrink-0 flex-col overflow-hidden rounded-3xl border border-primary/15 bg-white shadow-lg transition-transform duration-300 hover:-translate-y-1 hover:shadow-2xl sm:min-h-96 sm:w-84 lg:w-96">
                         <div
-                            class="relative flex h-40 items-end overflow-hidden p-5 text-white sm:h-52 sm:p-6 {{ empty($project['image']) ? 'bg-gradient-to-br ' . $project['gradient'] : '' }}"
+                            class="relative flex h-40 items-end overflow-hidden p-5 text-white sm:h-52 sm:p-6 {{ empty($project['image']) ? 'bg-linear-to-br ' . $project['gradient'] : '' }}"
                             @if(!empty($project['image']))
                             style="background-image: url('{{ asset($project['image']) }}'); background-size: cover; background-position: center;"
                             @endif
                         >
                             @if(!empty($project['image']))
-                                <div class="absolute inset-0 bg-gradient-to-br {{ $project['gradient'] }} opacity-65"></div>
+                                <div class="absolute inset-0 bg-linear-to-br {{ $project['gradient'] }} opacity-65"></div>
                             @endif
                             <span class="relative rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] backdrop-blur-sm">{{ $project['category'] }}</span>
                         </div>
@@ -51,7 +51,7 @@
                             </div>
                             <h3 class="mb-3 text-xl font-semibold tracking-tight text-secondary sm:text-2xl">{{ $project['title'] }}</h3>
                             <p class="mb-5 flex-1 text-sm leading-6 text-black/65 sm:leading-7">{{ $project['description'] }}</p>
-                            <a href="{{ $project['href'] ?: '/#contact' }}" class="mt-auto inline-flex items-center gap-2 font-semibold text-primary transition-colors duration-300 hover:text-secondary">
+                            <a href="{{ $project['href'] ?: (url('/') . '#contact') }}" class="mt-auto inline-flex items-center gap-2 font-semibold text-primary transition-colors duration-300 hover:text-secondary">
                                 {{ $project['linkLabel'] ?: 'Support this work' }}
                                 <span aria-hidden="true">→</span>
                             </a>

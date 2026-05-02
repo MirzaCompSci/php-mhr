@@ -1,12 +1,78 @@
 @php
     $quickLinks       = $footer['quickLinks'] ?? [];
     $sections         = $footer['sections'] ?? [];
-    $programsParent   = '/programs';
-    $programsChildren = ['/media', '/get-involved'];
 
-    $programsLink        = collect($quickLinks)->firstWhere('href', $programsParent);
-    $programsChildLinks  = collect($quickLinks)->filter(fn($l) => in_array($l['href'], $programsChildren))->values()->all();
-    $topLevelQuickLinks  = collect($quickLinks)->filter(fn($l) => $l['href'] !== $programsParent && !in_array($l['href'], $programsChildren))->values()->all();
+    $programsLink = collect($quickLinks)->first(function ($link) {
+        return mb_strtolower(trim($link['label'] ?? '')) === 'programs';
+    });
+    $programsParent = $programsLink['href'] ?? null;
+
+    $programsDescendants = collect($quickLinks)
+        ->filter(function ($link) use ($programsParent) {
+            if (!$programsParent || !str_starts_with($programsParent, '/')) {
+                return false;
+            }
+
+            $href = (string) ($link['href'] ?? '');
+            return $href !== '' && str_starts_with($href, $programsParent . '/');
+        })
+        ->values()
+        ->all();
+
+    $programDescendantHrefs = collect($programsDescendants)
+        ->pluck('href')
+        ->filter(fn ($href) => is_string($href) && $href !== '')
+        ->values()
+        ->all();
+
+    $programChildrenByParent = [];
+    foreach ($programsDescendants as $descendant) {
+        $href = (string) ($descendant['href'] ?? '');
+        $parts = explode('/', trim($href, '/'));
+        array_pop($parts);
+        $parent = '/' . implode('/', $parts);
+        $parent = $parent === '' ? '/' : $parent;
+
+        if (
+            $parent !== $programsParent
+            && (
+                !str_starts_with($parent, $programsParent . '/')
+                || !in_array($parent, $programDescendantHrefs, true)
+            )
+        ) {
+            $parent = $programsParent;
+        }
+
+        $programChildrenByParent[$parent] = $programChildrenByParent[$parent] ?? [];
+        $programChildrenByParent[$parent][] = $descendant;
+    }
+
+    $programTreeList = [];
+    $walkPrograms = function (string $parent, int $depth) use (&$walkPrograms, &$programTreeList, $programChildrenByParent): void {
+        foreach ($programChildrenByParent[$parent] ?? [] as $child) {
+            $href = (string) ($child['href'] ?? '');
+            $programTreeList[] = [
+                'link' => $child,
+                'depth' => $depth,
+            ];
+            $walkPrograms($href, $depth + 1);
+        }
+    };
+    if ($programsParent) {
+        $walkPrograms($programsParent, 0);
+    }
+
+    $topLevelQuickLinks = collect($quickLinks)
+        ->filter(function ($link) use ($programsParent) {
+            if (!$programsParent || !str_starts_with($programsParent, '/')) {
+                return true;
+            }
+
+            return ($link['href'] ?? '') !== $programsParent
+                && !str_starts_with($link['href'] ?? '', $programsParent . '/');
+        })
+        ->values()
+        ->all();
 
     $gridCols = count($sections) > 1
         ? 'sm:grid-cols-2 lg:grid-cols-3'
@@ -26,8 +92,19 @@
                         <li>
                             <a href="{{ $programsLink['href'] }}" class="text-white transition-colors duration-300 hover:text-primary">{{ $programsLink['label'] }}</a>
                             <ul class="mt-3 list-none space-y-2 pl-4 text-sm text-white/80">
-                                @foreach($programsChildLinks as $child)
-                                    <li><a href="{{ $child['href'] }}" class="transition-colors duration-300 hover:text-primary">{{ $child['label'] }}</a></li>
+                                @foreach($programTreeList as $node)
+                                    @php
+                                        $child = $node['link'];
+                                        $depth = $node['depth'];
+                                    @endphp
+                                    <li style="padding-left: {{ $depth * 0.85 }}rem;">
+                                        <a href="{{ $child['href'] }}" class="transition-colors duration-300 hover:text-primary">
+                                            @if($depth > 0)
+                                                <span class="mr-2 text-white/45" aria-hidden="true">↳</span>
+                                            @endif
+                                            {{ $child['label'] }}
+                                        </a>
+                                    </li>
                                 @endforeach
                             </ul>
                         </li>

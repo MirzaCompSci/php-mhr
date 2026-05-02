@@ -21,6 +21,8 @@ class FooterController extends BaseAdminController
         $content = $this->loadContent();
         $data    = $request->input('footer', []);
 
+        $previousQuickLinks = array_values($content['footer']['quickLinks'] ?? []);
+
         $quickLinks = array_values(array_filter(
             $data['quickLinks'] ?? [],
             fn($l) => !empty($l['href']) || !empty($l['label'])
@@ -43,7 +45,47 @@ class FooterController extends BaseAdminController
             'copyright'       => $data['copyright'] ?? '',
         ];
 
+        // Deleting an internal footer quick link should also remove it from navbar.
+        $previousInternal = [];
+        foreach ($previousQuickLinks as $link) {
+            $href = $this->normalizePath((string) ($link['href'] ?? ''));
+            if ($this->isInternalPagePath($href)) {
+                $previousInternal[$href] = true;
+            }
+        }
+
+        $currentInternal = [];
+        foreach ($quickLinks as $link) {
+            $href = $this->normalizePath((string) ($link['href'] ?? ''));
+            if ($this->isInternalPagePath($href)) {
+                $currentInternal[$href] = true;
+            }
+        }
+
+        $removedInternalHrefs = array_keys(array_diff_key($previousInternal, $currentInternal));
+
+        if (!empty($removedInternalHrefs)) {
+            $content['navigation']['links'] = array_values(array_filter(
+                $content['navigation']['links'] ?? [],
+                function ($link) use ($removedInternalHrefs): bool {
+                    $href = $this->normalizePath((string) ($link['href'] ?? ''));
+                    return !in_array($href, $removedInternalHrefs, true);
+                }
+            ));
+
+            if (isset($content['pages']) && is_array($content['pages'])) {
+                foreach ($content['pages'] as &$page) {
+                    $path = $this->normalizePath((string) ($page['path'] ?? ''));
+                    if (in_array($path, $removedInternalHrefs, true)) {
+                        $page['navLabel'] = '';
+                    }
+                }
+                unset($page);
+            }
+        }
+
         $this->saveContent($content);
         return back()->with('success', 'Footer saved.');
     }
+
 }

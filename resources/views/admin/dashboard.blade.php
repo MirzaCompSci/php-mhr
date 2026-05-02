@@ -42,7 +42,7 @@
             <a href="{{ route('admin.footer.edit') }}" class="flex items-center gap-3 rounded-xl border border-gray-100 px-4 py-3 text-sm text-secondary transition hover:border-primary/30 hover:bg-accent/40">
                 <span>⊡</span> Edit Footer
             </a>
-            <a href="/" target="_blank" class="flex items-center gap-3 rounded-xl border border-gray-100 px-4 py-3 text-sm text-secondary transition hover:border-primary/30 hover:bg-accent/40">
+            <a href="{{ url('/') }}" target="_blank" class="flex items-center gap-3 rounded-xl border border-gray-100 px-4 py-3 text-sm text-secondary transition hover:border-primary/30 hover:bg-accent/40">
                 <span>↗</span> View Live Site
             </a>
         </div>

@@ -3,11 +3,77 @@
     $donateLink  = $navigation['donateLink'] ?? ['href' => '#donate', 'label' => 'Donate'];
     $brandName   = $navigation['brandName'] ?? 'Halton Muslim Roots';
 
-    $programsParentHref  = '/programs';
+    $programsLink = collect($navLinks)->first(function ($link) {
+        return mb_strtolower(trim($link['label'] ?? '')) === 'programs';
+    });
+    $programsParentHref = $programsLink['href'] ?? null;
 
-    $programsLink     = collect($navLinks)->firstWhere('href', $programsParentHref);
-    $programsChildren = collect($navLinks)->filter(fn($l) => str_starts_with($l['href'], $programsParentHref . '/'))->values()->all();
-    $topLevelLinks    = collect($navLinks)->filter(fn($l) => $l['href'] !== $programsParentHref && !str_starts_with($l['href'], $programsParentHref . '/'))->values()->all();
+    $programsDescendants = collect($navLinks)
+        ->filter(function ($link) use ($programsParentHref) {
+            if (!$programsParentHref || !str_starts_with($programsParentHref, '/')) {
+                return false;
+            }
+
+            $href = (string) ($link['href'] ?? '');
+            return $href !== '' && str_starts_with($href, $programsParentHref . '/');
+        })
+        ->values()
+        ->all();
+
+    $programDescendantHrefs = collect($programsDescendants)
+        ->pluck('href')
+        ->filter(fn ($href) => is_string($href) && $href !== '')
+        ->values()
+        ->all();
+
+    $programChildrenByParent = [];
+    foreach ($programsDescendants as $descendant) {
+        $href = (string) ($descendant['href'] ?? '');
+        $parts = explode('/', trim($href, '/'));
+        array_pop($parts);
+        $parent = '/' . implode('/', $parts);
+        $parent = $parent === '' ? '/' : $parent;
+
+        if (
+            $parent !== $programsParentHref
+            && (
+                !str_starts_with($parent, $programsParentHref . '/')
+                || !in_array($parent, $programDescendantHrefs, true)
+            )
+        ) {
+            $parent = $programsParentHref;
+        }
+
+        $programChildrenByParent[$parent] = $programChildrenByParent[$parent] ?? [];
+        $programChildrenByParent[$parent][] = $descendant;
+    }
+
+    $programTreeList = [];
+    $walkPrograms = function (string $parent, int $depth) use (&$walkPrograms, &$programTreeList, $programChildrenByParent): void {
+        foreach ($programChildrenByParent[$parent] ?? [] as $child) {
+            $href = (string) ($child['href'] ?? '');
+            $programTreeList[] = [
+                'link' => $child,
+                'depth' => $depth,
+            ];
+            $walkPrograms($href, $depth + 1);
+        }
+    };
+    if ($programsParentHref) {
+        $walkPrograms($programsParentHref, 0);
+    }
+
+    $topLevelLinks = collect($navLinks)
+        ->filter(function ($link) use ($programsParentHref) {
+            if (!$programsParentHref || !str_starts_with($programsParentHref, '/')) {
+                return true;
+            }
+
+            return ($link['href'] ?? '') !== $programsParentHref
+                && !str_starts_with($link['href'] ?? '', $programsParentHref . '/');
+        })
+        ->values()
+        ->all();
 
     $firstSectionType  = $page['sections'][0]['type'] ?? '';
     $transparentTypes  = ['homeHero', 'heroBanner'];
@@ -34,7 +100,7 @@
     <div class="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between gap-3 py-4 lg:py-5">
             <div class="flex min-w-0 items-center pr-3">
-                <a href="/" :class="(isScrolled || isMenuOpen) ? 'text-primary' : 'text-white'" class="max-w-42 text-sm leading-tight font-bold text-balance sm:max-w-none sm:text-xl lg:text-2xl transition-colors duration-300">{{ $brandName }}</a>
+                <a href="{{ url('/') }}" :class="(isScrolled || isMenuOpen) ? 'text-primary' : 'text-white'" class="max-w-42 text-sm leading-tight font-bold text-balance sm:max-w-none sm:text-xl lg:text-2xl transition-colors duration-300">{{ $brandName }}</a>
             </div>
             <button
                 type="button"
@@ -68,10 +134,18 @@
                         </div>
                         <div class="invisible absolute left-0 top-full z-20 mt-3 w-72 origin-top-left translate-y-2 rounded-2xl border border-black/10 bg-white/95 p-2 opacity-0 shadow-[0_18px_40px_rgba(0,0,0,0.14)] backdrop-blur-sm transition-[opacity,transform,visibility] duration-250 ease-out group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
                             <ul class="flex list-none flex-col gap-1">
-                                @foreach($programsChildren as $child)
+                                @foreach($programTreeList as $node)
+                                    @php
+                                        $child = $node['link'];
+                                        $depth = $node['depth'];
+                                    @endphp
                                     <li>
                                         <a href="{{ $child['href'] }}"
+                                           style="padding-left: {{ 1 + ($depth * 0.75) }}rem;"
                                            class="block rounded-xl px-4 py-3 text-sm font-semibold text-secondary transition-colors duration-300 hover:bg-accent hover:text-primary {{ $currentPath === $child['href'] ? 'bg-accent text-primary' : '' }}">
+                                            @if($depth > 0)
+                                                <span class="mr-2 text-black/35" aria-hidden="true">↳</span>
+                                            @endif
                                             {{ $child['label'] }}
                                         </a>
                                     </li>
@@ -113,11 +187,19 @@
                                 </button>
                             </div>
                             <ul x-show="isProgramsOpen" class="mt-1 flex list-none flex-col gap-1 pl-3">
-                                @foreach($programsChildren as $child)
+                                @foreach($programTreeList as $node)
+                                    @php
+                                        $child = $node['link'];
+                                        $depth = $node['depth'];
+                                    @endphp
                                     <li>
                                         <a href="{{ $child['href'] }}"
                                            @click="isMenuOpen = false"
+                                           style="padding-left: {{ 0.75 + ($depth * 0.75) }}rem;"
                                            class="block rounded-xl px-3 py-2.5 text-sm font-semibold text-secondary transition-colors duration-300 hover:bg-accent hover:text-primary {{ $currentPath === $child['href'] ? 'bg-accent text-primary' : '' }}">
+                                            @if($depth > 0)
+                                                <span class="mr-2 text-black/35" aria-hidden="true">↳</span>
+                                            @endif
                                             {{ $child['label'] }}
                                         </a>
                                     </li>

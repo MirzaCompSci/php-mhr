@@ -98,6 +98,8 @@ class SiteContentRepository
      */
     public function save(array $content): void
     {
+        $content = $this->synchronizeLinkedContent($content);
+
         DB::transaction(function () use ($content): void {
             // --- Site-wide settings (navigation, footer) ---------------------
             foreach (['navigation', 'footer'] as $key) {
@@ -153,6 +155,141 @@ class SiteContentRepository
     // -------------------------------------------------------------------------
     // Helper
     // -------------------------------------------------------------------------
+
+    /**
+     * Keep Pages, Navigation, and Footer internal links in sync.
+     *
+     * Rules:
+        * - Internal links saved in navigation auto-create missing pages.
+        * - Page navLabel is the canonical internal-link label for navigation.
+        * - Navigation links mirror pages with nav labels, while preserving external links.
+        * - Footer quick links stay editor-managed (independent from navigation canonicalization).
+     */
+    private function synchronizeLinkedContent(array $content): array
+    {
+        $content['navigation'] = is_array($content['navigation'] ?? null) ? $content['navigation'] : [];
+        $content['footer'] = is_array($content['footer'] ?? null) ? $content['footer'] : [];
+        $content['pages'] = is_array($content['pages'] ?? null) ? array_values($content['pages']) : [];
+
+        $pagePathIndex = [];
+
+        foreach ($content['pages'] as $i => &$page) {
+            $page['path'] = $this->normalizePath((string) ($page['path'] ?? ''));
+            if ($page['path'] === '') {
+                continue;
+            }
+
+            $page['navLabel'] = trim((string) ($page['navLabel'] ?? ''));
+            $page['title'] = (string) ($page['title'] ?? '');
+            $page['description'] = (string) ($page['description'] ?? '');
+            $page['sections'] = is_array($page['sections'] ?? null) ? $page['sections'] : [];
+            $pagePathIndex[$page['path']] = $i;
+        }
+        unset($page);
+
+        $navLinks = is_array($content['navigation']['links'] ?? null)
+            ? array_values($content['navigation']['links'])
+            : [];
+        $quickLinks = is_array($content['footer']['quickLinks'] ?? null)
+            ? array_values($content['footer']['quickLinks'])
+            : [];
+
+        $navLinks = array_map(function (array $link): array {
+            return [
+                'href' => $this->normalizePath((string) ($link['href'] ?? '')),
+                'label' => trim((string) ($link['label'] ?? '')),
+            ];
+        }, $navLinks);
+
+        $quickLinks = array_map(function (array $link): array {
+            return [
+                'href' => $this->normalizePath((string) ($link['href'] ?? '')),
+                'label' => trim((string) ($link['label'] ?? '')),
+            ];
+        }, $quickLinks);
+
+        $internalLinks = $navLinks;
+
+        foreach ($internalLinks as $link) {
+            $rawHref = (string) ($link['href'] ?? '');
+            $href = $this->normalizePath($rawHref);
+            if (!$this->isInternalPagePath($href)) {
+                continue;
+            }
+
+            $label = trim((string) ($link['label'] ?? ''));
+
+            if (!array_key_exists($href, $pagePathIndex)) {
+                $content['pages'][] = [
+                    'path' => $href,
+                    'navLabel' => $label,
+                    'title' => $label !== '' ? $label : $this->titleFromPath($href),
+                    'description' => '',
+                    'sections' => [],
+                ];
+                $pagePathIndex[$href] = array_key_last($content['pages']);
+            }
+        }
+
+        $canonicalInternalLinks = [];
+        foreach ($content['pages'] as $page) {
+            $path = $this->normalizePath((string) ($page['path'] ?? ''));
+            $label = trim((string) ($page['navLabel'] ?? ''));
+
+            if (!$this->isInternalPagePath($path) || $label === '') {
+                continue;
+            }
+
+            $canonicalInternalLinks[] = [
+                'href' => $path,
+                'label' => $label,
+            ];
+        }
+
+        $externalNavLinks = array_values(array_filter($navLinks, function ($link): bool {
+            return !$this->isInternalPagePath((string) ($link['href'] ?? ''));
+        }));
+
+        $content['navigation']['links'] = array_values(array_merge($canonicalInternalLinks, $externalNavLinks));
+        $content['footer']['quickLinks'] = array_values($quickLinks);
+
+        return $content;
+    }
+
+    private function isInternalPagePath(string $href): bool
+    {
+        return str_starts_with($href, '/')
+            && !str_starts_with($href, '//')
+            && !str_contains($href, '#')
+            && !str_contains($href, ' ');
+    }
+
+    private function normalizePath(string $path): string
+    {
+        $path = trim($path);
+        if ($path === '' || !str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        if ($path !== '/') {
+            $path = rtrim($path, '/');
+        }
+
+        return $path === '' ? '/' : $path;
+    }
+
+    private function titleFromPath(string $path): string
+    {
+        if ($path === '/') {
+            return 'Home';
+        }
+
+        $parts = explode('/', trim($path, '/'));
+        $slug = end($parts) ?: 'Page';
+        $slug = preg_replace('/[-_]+/', ' ', $slug) ?? 'Page';
+
+        return ucwords($slug);
+    }
 
     /** @param mixed $default */
     private function setting(string $key, array $default): array

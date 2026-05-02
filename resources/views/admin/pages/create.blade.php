@@ -9,8 +9,8 @@
 
 <form method="POST" action="{{ route('admin.pages.store') }}" class="max-w-xl"
       x-data="{
-          parent: '',
-          slug: '',
+          parent: {{ Js::from(old('parent', '/')) }},
+          slug: {{ Js::from(old('slug', '')) }},
           get path() {
               const s = this.slug.replace(/[^a-z0-9-]/gi, '-').replace(/-+/g, '-').toLowerCase().replace(/^-|-$/g, '');
               if (!this.parent || this.parent === '/') return s ? '/' + s : '';
@@ -23,7 +23,7 @@
         {{-- Parent picker --}}
         <div>
             <label class="label">Parent Page</label>
-            <select x-model="parent" class="input">
+            <select x-model="parent" name="parent" class="input">
                 <option value="/">/ — (top-level page)</option>
                 @foreach($pages as $page)
                     @if($page['path'] !== '/')
@@ -37,7 +37,7 @@
         {{-- Slug --}}
         <div>
             <label class="label">Page Slug <span class="text-red-400">*</span></label>
-            <input type="text" x-model="slug" placeholder="my-page"
+            <input type="text" name="slug" x-model="slug" placeholder="my-page"
                    class="input" />
             <p class="mt-1 text-xs text-black/35">
                 Full path: <code x-text="path || '—'"></code>

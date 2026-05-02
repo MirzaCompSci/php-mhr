@@ -23,14 +23,56 @@
 </div>
 
 {{-- Page meta form --}}
-<form method="POST" action="{{ route('admin.pages.update', $index) }}" class="mb-8">
+@php
+    $currentPath = $page['path'] ?? '/';
+    $initialParent = '/';
+    $initialSlug = '';
+
+    if ($currentPath !== '/') {
+        $trimmed = trim($currentPath, '/');
+        $parts = $trimmed === '' ? [] : explode('/', $trimmed);
+        $initialSlug = array_pop($parts) ?? '';
+        $initialParent = empty($parts) ? '/' : '/' . implode('/', $parts);
+    }
+@endphp
+
+<form method="POST" action="{{ route('admin.pages.update', $index) }}" class="mb-8"
+      x-data="{
+          parent: {{ Js::from(old('parent', $initialParent)) }},
+          slug: {{ Js::from(old('slug', $initialSlug)) }},
+          get path() {
+              const s = this.slug.replace(/[^a-z0-9-]/gi, '-').replace(/-+/g, '-').toLowerCase().replace(/^-|-$/g, '');
+              if (!this.parent || this.parent === '/') return s ? '/' + s : '';
+              return s ? this.parent.replace(/\/$/, '') + '/' + s : '';
+          }
+      }">
     @csrf
     <div class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
         <h2 class="mb-4 font-semibold text-secondary">Page Settings</h2>
         <div class="grid gap-4 sm:grid-cols-2">
+            @if($page['path'] !== '/')
+                <div>
+                    <label class="label">Parent Page</label>
+                    <select x-model="parent" name="parent" class="input">
+                        <option value="/">/ — (top-level page)</option>
+                        @foreach(($allPages ?? []) as $p)
+                            @if(($p['path'] ?? '') !== '/' && ($p['path'] ?? '') !== ($page['path'] ?? ''))
+                                <option value="{{ $p['path'] }}">{{ $p['path'] }}{{ !empty($p['navLabel']) ? '  (' . $p['navLabel'] . ')' : '' }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Page Slug</label>
+                    <input type="text" name="slug" x-model="slug" class="input" placeholder="page-slug" />
+                </div>
+            @endif
             <div>
                 <label class="label">Path</label>
                 <input type="text" name="path" value="{{ $page['path'] }}" class="input font-mono" pattern="\/.+" title="Path must start with /" {{ $page['path'] === '/' ? 'readonly' : '' }} />
+                @if($page['path'] !== '/')
+                    <p class="mt-1 text-xs text-black/35">Generated path: <code x-text="path || '—'"></code></p>
+                @endif
             </div>
             <div>
                 <label class="label">Nav Label <span class="text-black/30 font-normal">(blank = hidden)</span></label>

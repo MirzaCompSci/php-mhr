@@ -96,7 +96,7 @@
                         <span>⎋</span> Sign Out
                     </button>
                 </form>
-                <a href="/" target="_blank" class="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/60 transition-colors hover:bg-white/10 hover:text-white">
+                <a href="{{ url('/') }}" target="_blank" class="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/60 transition-colors hover:bg-white/10 hover:text-white">
                     <span>↗</span> View Site
                 </a>
             </div>

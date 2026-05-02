@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PagesController extends BaseAdminController
@@ -23,12 +24,42 @@ class PagesController extends BaseAdminController
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'path'  => 'required|string|starts_with:/',
+            'parent' => 'nullable|string|starts_with:/',
+            'slug'  => 'nullable|string',
+            'path'  => 'nullable|string|starts_with:/',
             'title' => 'required|string',
         ]);
 
         $content  = $this->loadContent();
-        $path     = $request->input('path');
+        $parent   = $this->normalizePath((string) $request->input('parent', '/'));
+        $slug     = Str::slug((string) $request->input('slug', ''), '-');
+
+        if ($slug !== '') {
+            $path = $parent === '/'
+                ? '/' . $slug
+                : rtrim($parent, '/') . '/' . $slug;
+        } else {
+            $path = $this->normalizePath((string) $request->input('path', ''));
+
+            if ($path === '') {
+                return back()->withErrors([
+                    'path' => 'Path is required when slug is empty.',
+                ])->withInput();
+            }
+
+            if ($parent !== '/' && !str_starts_with($path, rtrim($parent, '/') . '/')) {
+                $path = rtrim($parent, '/') . '/' . ltrim($path, '/');
+                $path = $this->normalizePath($path);
+            }
+        }
+
+        $existingPaths = array_column($content['pages'] ?? [], 'path');
+        if (in_array($path, $existingPaths, true)) {
+            return back()->withErrors([
+                'path' => 'A page with this path already exists.',
+            ])->withInput();
+        }
+
         $navLabel = $request->input('navLabel', '');
 
         $content['pages'][] = [
@@ -55,20 +86,90 @@ class PagesController extends BaseAdminController
         return redirect()->route('admin.pages.edit', $index)->with('success', 'Page created.');
     }
 
+    private function normalizePath(string $path): string
+    {
+        $path = trim($path);
+        if ($path === '') {
+            return '';
+        }
+
+        if (!str_starts_with($path, '/')) {
+            $path = '/' . $path;
+        }
+
+        if ($path !== '/') {
+            $path = rtrim($path, '/');
+        }
+
+        return $path;
+    }
+
     public function edit(int $index): View
     {
         $content = $this->loadContent();
         $page    = $content['pages'][$index] ?? abort(404);
-        return view('admin.pages.edit', compact('page', 'index'));
+        $allPages = $content['pages'] ?? [];
+        return view('admin.pages.edit', compact('page', 'index', 'allPages'));
     }
 
     public function update(int $index, Request $request): RedirectResponse
     {
+        $request->validate([
+            'parent' => 'nullable|string|starts_with:/',
+            'slug' => 'nullable|string',
+            'path' => 'nullable|string|starts_with:/',
+            'title' => 'required|string',
+        ]);
+
         $content = $this->loadContent();
         if (!isset($content['pages'][$index])) abort(404);
 
-        $oldPath     = $content['pages'][$index]['path'];
-        $newPath     = $request->input('path', $oldPath);
+        $oldPath     = $this->normalizePath((string) ($content['pages'][$index]['path'] ?? '/'));
+        $newPath = $oldPath;
+
+        if ($oldPath !== '/') {
+            $defaultParent = '/';
+            $parts = explode('/', trim($oldPath, '/'));
+            array_pop($parts);
+            if (!empty($parts)) {
+                $defaultParent = '/' . implode('/', $parts);
+            }
+
+            $parent = $this->normalizePath((string) $request->input('parent', $defaultParent));
+            $slug = Str::slug((string) $request->input('slug', ''), '-');
+
+            if ($slug !== '') {
+                $newPath = $parent === '/'
+                    ? '/' . $slug
+                    : rtrim($parent, '/') . '/' . $slug;
+            } else {
+                $manualPath = $this->normalizePath((string) $request->input('path', $oldPath));
+                if ($manualPath === '') {
+                    return back()->withErrors([
+                        'path' => 'Path is required when slug is empty.',
+                    ])->withInput();
+                }
+
+                $newPath = $manualPath;
+                if ($parent !== '/' && !str_starts_with($newPath, rtrim($parent, '/') . '/')) {
+                    $newPath = rtrim($parent, '/') . '/' . ltrim($newPath, '/');
+                    $newPath = $this->normalizePath($newPath);
+                }
+            }
+        }
+
+        foreach (($content['pages'] ?? []) as $i => $existingPage) {
+            if ($i === $index) {
+                continue;
+            }
+
+            if (($existingPage['path'] ?? '') === $newPath) {
+                return back()->withErrors([
+                    'path' => 'A page with this path already exists.',
+                ])->withInput();
+            }
+        }
+
         $newNavLabel = $request->input('navLabel', $content['pages'][$index]['navLabel'] ?? '');
 
         $content['pages'][$index] = array_merge($content['pages'][$index], [
